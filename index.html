@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visual Compiler Probe</title>
+<style>
+  :root { --ink:#1f1f1f; --muted:#6a6a6a; --line:#d9d9d9; --bg:#f6f5f2; --panel:#fff; --accent:#1f6a4a; --warn:#a33; --mark:#e9f5ef; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color:var(--ink); background:var(--bg); }
+  header { padding:10px 12px; border-bottom:1px solid var(--line); display:flex; gap:16px; align-items:baseline; background:#fff; }
+  header b { font-size:13px; }
+  header span { color:var(--muted); }
+  main { display:grid; grid-template-columns: 1.1fr 0.9fr 1.1fr; gap:10px; padding:10px; min-height: calc(100vh - 42px); }
+  section { background:var(--panel); border:1px solid var(--line); min-width:0; display:flex; flex-direction:column; }
+  h2 { margin:0; padding:8px 10px; font-size:11px; font-weight:600; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; }
+  h2 small { color:var(--muted); font-weight:400; }
+  textarea { flex:1; width:100%; border:0; padding:10px; resize:none; font:12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color:var(--ink); background:#fff; }
+  .pane { padding:10px; overflow:auto; flex:1; }
+  #canvas { min-height:260px; padding:14px; background:linear-gradient(180deg,#fcfcfa,#f3f2ee); }
+  .node { position:relative; border:1px solid #8a8a8a; background:#fff; padding:10px; margin:8px 0; min-height:42px; cursor:pointer; }
+  .node.selected { outline:2px solid var(--accent); outline-offset:1px; background:var(--mark); }
+  .node .label { font-size:10px; color:var(--muted); margin-bottom:6px; pointer-events:none; }
+  .handle { position:absolute; top:0; right:-4px; width:8px; height:100%; cursor:ew-resize; background:transparent; }
+  .handle::after { content:""; position:absolute; top:50%; right:2px; width:3px; height:18px; margin-top:-9px; background:#999; border-radius:2px; }
+  .node.selected .handle::after { background:var(--accent); }
+  pre { margin:0; white-space:pre-wrap; word-break:break-word; font:11px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .log { border-top:1px solid var(--line); padding:8px 10px; max-height:180px; overflow:auto; background:#fbfbfa; }
+  .row { display:flex; gap:8px; padding:2px 0; border-bottom:1px dashed #ececec; }
+  .ok { color:var(--accent); }
+  .bad { color:var(--warn); }
+  .meta { color:var(--muted); }
+  button { font:11px ui-monospace, monospace; border:1px solid var(--line); background:#fff; padding:3px 8px; cursor:pointer; }
+  button:active { background:#f0f0f0; }
+</style>
+</head>
+<body>
+<header>
+  <b>visual compiler probe</b>
+  <span>drag a block edge -> patch IR -> patch source</span>
+  <span id="status" class="meta"></span>
+</header>
+<main>
+  <section>
+    <h2>source <small id="srcMeta"></small></h2>
+    <textarea id="source" spellcheck="false"></textarea>
+  </section>
+  <section>
+    <h2>IR / patch log <small><button id="undo">undo</button> <button id="runTests">run tests</button></small></h2>
+    <div class="pane"><pre id="ir"></pre></div>
+    <div class="log" id="log"></div>
+  </section>
+  <section>
+    <h2>rendered <small id="selMeta">no selection</small></h2>
+    <div class="pane"><div id="canvas"></div></div>
+  </section>
+</main>
+<script>
+const initial = `<div data-id="root" style="width: 520px; padding: 16px; background: #f7f7f4;">
+  <div data-id="hero" style="width: 420px; padding: 12px; background: #ffffff;">
+    <p data-id="title" style="width: 320px; padding: 8px; background: #eef3ee;">visual compiler</p>
+  </div>
+  <div data-id="side" style="width: 260px; padding: 12px; background: #fffaf0;">notes</div>
+</div>`;
+
+const sourceEl = document.getElementById('source');
+const irEl = document.getElementById('ir');
+const canvasEl = document.getElementById('canvas');
+const logEl = document.getElementById('log');
+const statusEl = document.getElementById('status');
+const selMetaEl = document.getElementById('selMeta');
+const srcMetaEl = document.getElementById('srcMeta');
+sourceEl.value = initial;
+
+let state = { source: initial, ir: null, selectedId: null, undo: [], dragging: null };
+
+function parse(source) {
+  const doc = new DOMParser().parseFromString(`<body>${source}</body>`, 'text/html');
+  const root = doc.body.firstElementChild;
+  if (!root) throw new Error('no root element');
+  function walk(el) {
+    const style = {};
+    for (const decl of (el.getAttribute('style') || '').split(';')) {
+      const [k, ...rest] = decl.split(':');
+      if (!k || !rest.length) continue;
+      style[k.trim()] = rest.join(':').trim();
+    }
+    return {
+      id: el.getAttribute('data-id'),
+      tag: el.tagName.toLowerCase(),
+      style,
+      text: [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent.trim()).filter(Boolean).join(' '),
+      children: [...el.children].map(walk)
+    };
+  }
+  return walk(root);
+}
+
+function renderNode(node) {
+  const el = document.createElement('div');
+  el.className = 'node' + (state.selectedId === node.id ? ' selected' : '');
+  el.dataset.id = node.id;
+  el.style.width = node.style.width || 'auto';
+  el.style.padding = node.style.padding || '10px';
+  el.style.background = node.style.background || '#fff';
+  el.style.margin = node.style.margin || '8px 0';
+  const label = document.createElement('div');
+  label.className = 'label';
+  label.textContent = `${node.id} · width ${node.style.width || 'auto'}`;
+  el.appendChild(label);
+  if (node.text) {
+    const t = document.createElement('div');
+    t.textContent = node.text;
+    t.style.pointerEvents = 'none';
+    el.appendChild(t);
+  }
+  for (const child of node.children) el.appendChild(renderNode(child));
+  const handle = document.createElement('div');
+  handle.className = 'handle';
+  handle.dataset.handle = node.id;
+  el.appendChild(handle);
+  el.addEventListener('mousedown', (e) => {
+    if (e.target.dataset.handle) return;
+    e.stopPropagation();
+    select(node.id);
+  });
+  handle.addEventListener('mousedown', (e) => startDrag(e, node));
+  return el;
+}
+
+function select(id) {
+  state.selectedId = id;
+  selMetaEl.textContent = id ? `selected ${id}` : 'no selection';
+  draw();
+}
+
+function draw() {
+  try {
+    state.ir = parse(state.source);
+    irEl.textContent = JSON.stringify(state.ir, null, 2);
+    canvasEl.innerHTML = '';
+    canvasEl.appendChild(renderNode(state.ir));
+    srcMetaEl.textContent = `${state.source.split('\n').length} lines`;
+    statusEl.textContent = 'ok';
+  } catch (err) {
+    statusEl.textContent = 'parse error';
+    irEl.textContent = String(err);
+  }
+}
+
+function escapeRegExp(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+
+function patchWidth(source, id, widthPx) {
+  const idRe = new RegExp(`(<[^>]*data-id="${escapeRegExp(id)}"[^>]*style=")([^"]*)(")`, 'm');
+  const m = source.match(idRe);
+  if (!m) throw new Error(`node not found: ${id}`);
+  const style = m[2];
+  let nextStyle;
+  if (/(\bwidth\s*:\s*)(\d+)px/.test(style)) {
+    nextStyle = style.replace(/(\bwidth\s*:\s*)(\d+)px/, `$1${widthPx}px`);
+  } else {
+    nextStyle = style.trim().replace(/;?$/, `; width: ${widthPx}px;`);
+  }
+  const nextSource = source.replace(idRe, `$1${nextStyle}$3`);
+  const changed = diffLines(source, nextSource);
+  return { nextSource, changed };
+}
+
+function diffLines(a, b) {
+  const A = a.split('\n');
+  const B = b.split('\n');
+  let n = 0;
+  const max = Math.max(A.length, B.length);
+  for (let i = 0; i < max; i++) if (A[i] !== B[i]) n++;
+  return n;
+}
+
+function log(entry) {
+  const row = document.createElement('div');
+  row.className = 'row';
+  row.innerHTML = `<span class="${entry.ok ? 'ok' : 'bad'}">${entry.ok ? 'PASS' : 'FAIL'}</span><span>${entry.msg}</span><span class="meta">${entry.meta || ''}</span>`;
+  logEl.prepend(row);
+}
+
+function applyWidthPatch(id, widthPx, reason) {
+  const before = state.source;
+  const beforeSel = state.selectedId;
+  const { nextSource, changed } = patchWidth(before, id, widthPx);
+  if (nextSource === before) return;
+  state.undo.push(before);
+  state.source = nextSource;
+  sourceEl.value = nextSource;
+  state.selectedId = beforeSel || id;
+  draw();
+  log({ ok: changed === 1, msg: `${reason} ${id}.width=${widthPx}px`, meta: `lines touched ${changed}; selection ${state.selectedId || 'none'}` });
+}
+
+function startDrag(e, node) {
+  e.preventDefault();
+  e.stopPropagation();
+  select(node.id);
+  const startX = e.clientX;
+  const startW = parseInt(node.style.width || '200', 10);
+  state.dragging = { id: node.id, startX, startW };
+  const onMove = (ev) => {
+    if (!state.dragging) return;
+    const w = Math.max(80, startW + (ev.clientX - startX));
+    const preview = patchWidth(state.source, node.id, w).nextSource;
+    state.source = preview;
+    sourceEl.value = preview;
+    draw();
+  };
+  const onUp = (ev) => {
+    window.removeEventListener('mousemove', onMove);
+    window.removeEventListener('mouseup', onUp);
+    if (!state.dragging) return;
+    const w = Math.max(80, startW + (ev.clientX - startX));
+    const before = state.undo.length ? state.undo[state.undo.length - 1] : initial;
+    // replace last preview state with committed patch from original drag start
+    state.source = before;
+    const { nextSource, changed } = patchWidth(before, node.id, w);
+    state.undo.push(before);
+    state.source = nextSource;
+    sourceEl.value = nextSource;
+    draw();
+    log({ ok: changed === 1, msg: `drag ${node.id}.width=${w}px`, meta: `lines touched ${changed}; selection ${state.selectedId || 'none'}` });
+    state.dragging = null;
+  };
+  // store baseline for drag
+  state.undo.push(state.source);
+  window.addEventListener('mousemove', onMove);
+  window.addEventListener('mouseup', onUp);
+}
+
+document.getElementById('undo').addEventListener('click', () => {
+  const prev = state.undo.pop();
+  if (!prev) return;
+  state.source = prev;
+  sourceEl.value = prev;
+  draw();
+  log({ ok: true, msg: 'undo', meta: `selection ${state.selectedId || 'none'}` });
+});
+
+sourceEl.addEventListener('input', () => {
+  state.source = sourceEl.value;
+  draw();
+});
+
+function assert(name, cond, meta='') { log({ ok: !!cond, msg: name, meta }); return !!cond; }
+
+document.getElementById('runTests').addEventListener('click', () => {
+  const base = initial;
+  const p1 = patchWidth(base, 'hero', 333);
+  assert('patch touches 1 line', p1.changed === 1, `changed=${p1.changed}`);
+  assert('patch updates target width', /data-id="hero"[^>]*width: 333px/.test(p1.nextSource));
+  assert('patch preserves other ids', p1.nextSource.includes('data-id="root"') && p1.nextSource.includes('data-id="side"'));
+  const p2 = patchWidth(p1.nextSource, 'side', 222);
+  assert('second patch touches 1 line', p2.changed === 1, `changed=${p2.changed}`);
+  const irBefore = JSON.stringify(parse(base));
+  const irAfter = JSON.stringify(parse(patchWidth(base, 'hero', 420).nextSource));
+  assert('same-value patch preserves IR', irBefore === irAfter);
+  const missing = (() => { try { patchWidth(base, 'nope', 1); return false; } catch { return true; } })();
+  assert('missing node fails loudly', missing);
+  const selBefore = 'hero';
+  state.selectedId = selBefore;
+  state.source = base;
+  applyWidthPatch('hero', 300, 'test');
+  assert('selection survives patch', state.selectedId === selBefore, `selection=${state.selectedId}`);
+});
+
+draw();
+log({ ok: true, msg: 'ready', meta: 'drag a right edge or run tests' });
+</script>
+</body>
+</html>
