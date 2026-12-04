@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LogicOS Demo</title>
+<style>
+  :root{--bg:#f7f6f3;--panel:#fff;--ink:#1a1a1a;--ink2:rgba(0,0,0,.64);--ink3:rgba(0,0,0,.44);--line:rgba(0,0,0,.10);--ok:#1f6a4a;--bad:#b34a3c;--warn:#9a6700}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace}
+  header{padding:10px 14px;border-bottom:1px solid var(--line);background:#fff;display:flex;gap:16px;align-items:baseline}
+  header b{font:600 13px/1.2 Inter,system-ui,sans-serif}
+  header span{color:var(--ink2)} header a{color:var(--ink2);text-decoration:none}
+  main{display:grid;grid-template-columns:280px 1fr 320px;min-height:calc(100vh - 41px)}
+  section{border-right:1px solid var(--line);min-width:0;background:var(--panel)}
+  section:last-child{border-right:0}
+  h2{margin:0;padding:10px 12px;font:500 11px/1.2 Inter,system-ui,sans-serif;color:var(--ink2);border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
+  .pad{padding:12px}
+  .prompt{width:100%;min-height:120px;border:1px solid var(--line);border-radius:8px;padding:10px;font:12px/1.55 ui-monospace,Menlo,monospace;resize:vertical}
+  .hint{color:var(--ink3);margin-top:8px;line-height:1.6}
+  .canvas{position:relative;height:calc(100vh - 90px);overflow:auto;background:linear-gradient(to right,rgba(0,0,0,.025) 1px,transparent 1px),linear-gradient(to bottom,rgba(0,0,0,.025) 1px,transparent 1px);background-size:24px 24px;padding:18px}
+  .node{width:260px;background:#fff;border:1px solid rgba(0,0,0,.16);border-radius:10px;margin:0 0 20px 0;box-shadow:0 1px 0 rgba(0,0,0,.02)}
+  .node h3{margin:0;padding:10px 12px;font:500 12px/1.2 Inter,system-ui,sans-serif;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
+  .node h3 small{color:var(--ink3);font-weight:400}
+  .ports{padding:8px 10px}
+  .port{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 4px;border-radius:6px}
+  .port:hover{background:rgba(0,0,0,.03)}
+  .port .left{display:flex;align-items:center;gap:8px}
+  .socket{width:10px;height:10px;border-radius:50%;border:1.5px solid #777;background:#fff;cursor:pointer;padding:0}
+  .socket.out{border-color:#333} .socket.sel{background:#1a1a1a;border-color:#1a1a1a}
+  .socket.ok{border-color:var(--ok);box-shadow:0 0 0 3px rgba(31,106,74,.08)}
+  .socket.bad{border-color:var(--bad);box-shadow:0 0 0 3px rgba(179,74,60,.08)}
+  .type{color:var(--ink3);font-size:11px}
+  .edge{margin:4px 0 14px 18px;color:var(--ok);font-size:11px}
+  .edge button{margin-left:8px;font:10px ui-monospace,monospace;border:0;background:none;color:var(--ink3);cursor:pointer}
+  .log{font-size:11px;line-height:1.7;white-space:pre-wrap;color:var(--ink2)}
+  .log .ok{color:var(--ok)} .log .bad{color:var(--bad)} .log .warn{color:var(--warn)}
+  .status{padding:10px 12px;border-top:1px solid var(--line);font-size:11px;color:var(--ink2)}
+  .pill{display:inline-block;padding:2px 7px;border-radius:999px;background:rgba(0,0,0,.05);margin-left:6px}
+  .pill.ok{background:rgba(31,106,74,.1);color:var(--ok)} .pill.bad{background:rgba(179,74,60,.1);color:var(--bad)}
+  pre{margin:0;font:10px/1.6 ui-monospace,Menlo,monospace;color:var(--ink2);white-space:pre-wrap;word-break:break-word}
+  @media (max-width:980px){main{grid-template-columns:1fr}section{border-right:0;border-bottom:1px solid var(--line)}.canvas{height:auto;min-height:420px}}
+</style>
+</head>
+<body>
+<header>
+  <b>LogicOS</b>
+  <span>typed graph demo</span>
+  <span id="summary"></span>
+  <span style="margin-left:auto"><a href="landing.html">landing</a> · <a href="probe.html">patch probe</a></span>
+</header>
+<main>
+  <section>
+    <h2>Intent</h2>
+    <div class="pad">
+      <textarea class="prompt" id="prompt">When a lead is marked Qualified in Notion, check margin >= 20%. If true, create a project page and post to Slack #sales. If false, do nothing.</textarea>
+      <div class="hint">Proves bottleneck B: typed ports. Click an output socket, then an input socket. Wrong types cannot connect.</div>
+      <div class="hint" id="selection">No socket selected.</div>
+    </div>
+    <h2>Type errors</h2>
+    <div class="pad"><div id="errors" class="log"></div></div>
+  </section>
+
+  <section>
+    <h2>Logic graph <small>graph = AST</small></h2>
+    <div class="canvas" id="canvas"></div>
+  </section>
+
+  <section>
+    <h2>IR / tests</h2>
+    <div class="pad"><pre id="ir"></pre></div>
+    <h2>Test log</h2>
+    <div class="pad"><div id="tests" class="log"></div></div>
+    <div class="status" id="status"></div>
+  </section>
+</main>
+<script>
+const nodes = [
+  {id:'lead', kind:'trigger', label:'Lead qualified', x:20,y:20, ports:[
+    {id:'lead.out.record', dir:'out', name:'record', type:'NotionRecord'},
+    {id:'lead.out.amount', dir:'out', name:'amount', type:'number'},
+    {id:'lead.out.isPaid', dir:'out', name:'isPaid', type:'boolean'},
+  ]},
+  {id:'guard', kind:'logic', label:'Margin guard', x:20,y:220, ports:[
+    {id:'guard.in.price', dir:'in', name:'price', type:'number'},
+    {id:'guard.in.floor', dir:'in', name:'floor', type:'number'},
+    {id:'guard.out.ok', dir:'out', name:'ok', type:'boolean'},
+  ]},
+  {id:'branch', kind:'logic', label:'If / then', x:20,y:410, ports:[
+    {id:'branch.in.cond', dir:'in', name:'condition', type:'boolean'},
+    {id:'branch.in.record', dir:'in', name:'record', type:'NotionRecord'},
+    {id:'branch.out.then', dir:'out', name:'then', type:'NotionRecord'},
+  ]},
+  {id:'create', kind:'action', label:'Create Notion page', x:20,y:610, ports:[
+    {id:'create.in.record', dir:'in', name:'record', type:'NotionRecord'},
+  ]},
+  {id:'notify', kind:'action', label:'Slack notify', x:20,y:760, ports:[
+    {id:'notify.in.channel', dir:'in', name:'channel', type:'SlackChannel'},
+    {id:'notify.in.message', dir:'in', name:'message', type:'string'},
+  ]},
+];
+const edges = [
+  {from:'lead.out.record', to:'branch.in.record'},
+  {from:'lead.out.amount', to:'guard.in.price'},
+  {from:'guard.out.ok', to:'branch.in.cond'},
+  {from:'branch.out.then', to:'create.in.record'},
+];
+const state = {selectedOut:null, lastError:null, lastErrorKey:null};
+const $ = (id)=>document.getElementById(id);
+const portIndex = {};
+for (const n of nodes) for (const p of n.ports) portIndex[p.id] = {node:n, port:p};
+
+function isAssignable(fromType, toType) {
+  return fromType === toType; // MVP: exact match; generics later.
+}
+function canConnect(fromId, toId) {
+  const from = portIndex[fromId], to = portIndex[toId];
+  if (!from || !to) return {ok:false, reason:'unknown port'};
+  if (from.port.dir !== 'out' || to.port.dir !== 'in') return {ok:false, reason:'connect output -> input'};
+  if (from.node.id === to.node.id) return {ok:false, reason:'cannot connect node to itself'};
+  if (!isAssignable(from.port.type, to.port.type)) return {ok:false, reason:`${from.port.type} is not assignable to ${to.port.type}`};
+  if (edges.some(e=>e.to===toId && e.from===fromId)) return {ok:false, reason:'edge already exists'};
+  if (edges.some(e=>e.to===toId)) return {ok:false, reason:'input already connected'};
+  return {ok:true};
+}
+function connect(fromId, toId) {
+  const r = canConnect(fromId, toId);
+  if (!r.ok) { state.lastError = r.reason; state.lastErrorKey = `${fromId}->${toId}`; render(); return r; }
+  edges.push({from:fromId, to:toId}); state.lastError=null; state.lastErrorKey=null; render(); return r;
+}
+function disconnect(i){ edges.splice(i,1); render(); }
+function selectOut(id){ state.selectedOut = (state.selectedOut===id?null:id); render(); }
+function clickPort(id){
+  const p = portIndex[id].port;
+  if (p.dir==='out') return selectOut(id);
+  if (state.selectedOut) return connect(state.selectedOut, id);
+  state.lastError = 'select an output first'; state.lastErrorKey=null; render();
+}
+function edgesForNode(nodeId){ return edges.map((e,i)=>({e,i})).filter(x=>x.e.from.startsWith(nodeId+'.')||x.e.to.startsWith(nodeId+'.')); }
+
+function render(){
+  $('selection').textContent = state.selectedOut ? `Selected output: ${state.selectedOut} (${portIndex[state.selectedOut].port.type})` : 'No socket selected.';
+  const err = [];
+  if (state.lastError) err.push(`<span class="bad">blocked:</span> ${state.lastError}`);
+  const missing = nodes.flatMap(n=>n.ports.filter(p=>p.dir==='in' && !edges.some(e=>e.to===p.id)).map(p=>`${n.label}.${p.name} (${p.type})`));
+  if (missing.length) err.push(`<span class="warn">unwired inputs:</span> ${missing.join(', ')}`);
+  $('errors').innerHTML = err.join('\n') || '<span class="ok">No type errors.</span>';
+  const ready = !state.lastError && missing.length===0;
+  $('summary').innerHTML = `edges ${edges.length} <span class="pill ${ready?'ok':'bad'}">${ready?'type-safe':'blocked'}</span>`;
+  $('status').innerHTML = `compile gate: ${ready?'<span class="ok">export/run allowed</span>':'<span class="bad">export/run blocked until inputs typed and wired</span>'}`;
+
+  const c = $('canvas'); c.innerHTML='';
+  for (const n of nodes){
+    const el = document.createElement('div'); el.className='node';
+    el.innerHTML = `<h3>${n.label}<small>${n.kind}</small></h3>`;
+    const ps = document.createElement('div'); ps.className='ports';
+    for (const p of n.ports){
+      const row = document.createElement('div'); row.className='port';
+      const left = document.createElement('div'); left.className='left';
+      const b = document.createElement('button');
+      const sel = state.selectedOut===p.id;
+      const bad = state.lastError && state.selectedOut && p.dir==='in' && !canConnect(state.selectedOut,p.id).ok && state.selectedOut;
+      const ok = state.selectedOut && p.dir==='in' && canConnect(state.selectedOut,p.id).ok;
+      b.className = `socket ${p.dir} ${sel?'sel':''} ${bad && state.lastErrorKey?.endsWith(p.id)?'bad':(ok?'ok':'')}`;
+      b.title = `${p.id} : ${p.type}`;
+      b.onclick = (e)=>{e.stopPropagation(); clickPort(p.id);};
+      const name = document.createElement('span'); name.textContent = p.name;
+      left.append(b,name);
+      const t = document.createElement('span'); t.className='type'; t.textContent=p.type;
+      row.append(left,t); ps.appendChild(row);
+    }
+    el.appendChild(ps); c.appendChild(el);
+    for (const {e,i} of edgesForNode(n.id)){
+      if (!e.from.startsWith(n.id+'.')) continue;
+      const line = document.createElement('div'); line.className='edge';
+      line.innerHTML = `${e.from} -> ${e.to} <button data-i="${i}">remove</button>`;
+      line.querySelector('button').onclick=()=>disconnect(i);
+      c.appendChild(line);
+    }
+  }
+  $('ir').textContent = JSON.stringify({nodes: nodes.map(n=>({id:n.id,kind:n.kind,ports:n.ports})), edges}, null, 2);
+}
+
+function test(name, fn){
+  try { const r=fn(); addTest(!!r.ok, name, r.msg||''); return !!r.ok; }
+  catch(e){ addTest(false, name, String(e)); return false; }
+}
+function addTest(ok,name,msg){
+  const d=document.createElement('div'); d.innerHTML = `<span class="${ok?'ok':'bad'}">${ok?'PASS':'FAIL'}</span> ${name} <span style="color:rgba(0,0,0,.45)">${msg||''}</span>`;
+  $('tests').appendChild(d);
+}
+function reset(){ edges.splice(0,edges.length,
+  {from:'lead.out.record', to:'branch.in.record'},
+  {from:'lead.out.amount', to:'guard.in.price'},
+  {from:'guard.out.ok', to:'branch.in.cond'},
+  {from:'branch.out.then', to:'create.in.record'},
+); state.selectedOut=null; state.lastError=null; state.lastErrorKey=null; }
+
+function runTests(){
+  $('tests').innerHTML='';
+  reset();
+  test('valid number->number connects', ()=>{ const r=canConnect('lead.out.amount','guard.in.price'); return {ok:r.ok,msg:r.reason||''}; });
+  test('boolean->number blocked', ()=>{ reset(); const r=connect('lead.out.isPaid','guard.in.price'); return {ok:!r.ok && edges.length===4, msg:r.reason+` edges=${edges.length}`}; });
+  test('record->record connects', ()=>{ reset(); disconnect(0); const r=connect('lead.out.record','branch.in.record'); return {ok:r.ok && edges.some(e=>e.from==='lead.out.record'&&e.to==='branch.in.record'), msg:r.reason||''}; });
+  test('input arity enforced', ()=>{ reset(); const r=connect('lead.out.amount','guard.in.price'); return {ok:!r.ok && r.reason==='input already connected', msg:r.reason}; });
+  test('unknown port fails loudly', ()=>{ const r=canConnect('x.y','guard.in.price'); return {ok:!r.ok, msg:r.reason}; });
+  reset(); render();
+}
+runTests(); render();
+</script>
+</body>
+</html>

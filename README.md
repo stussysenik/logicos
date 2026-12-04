@@ -2,6 +2,8 @@
 
 Visual compiler for business logic: the graph is the AST, not a drawing.
 
+> General problem: any workflow/state logic that must be correct (ops, fintech, internal tools, AI agents). Notion is the first wedge, not the boundary.
+
 ## Before / After
 
 | Before | After |
@@ -87,20 +89,19 @@ Pricing: Free (2 flows/100 runs) · Pro $19 (20/2k) · Agency $99+ (unlimited, w
 
 ## Proof in this repo
 
-`index.html` is a tiny probe for the core frontend claim: visual edits must patch source, not regenerate it.
-
 Run:
 ```bash
 python3 -m http.server 8000
-# open http://localhost:8000
+# landing: http://localhost:8000/landing.html
+# typed-port demo: http://localhost:8000/app.html
+# source-patch probe: http://localhost:8000/probe.html
 ```
 
-What it proves:
-- stable node identity (`data-id`) maps render <-> IR <-> source
-- drag width => 1-line source patch
-- selection survives edits; tests assert no unrelated churn
+- `landing.html` — product shape (before/after, graph=AST, general workflow problem).
+- `app.html` — typed-port compiler probe (B): output->input connect, incompatible types blocked with reason, export gate.
+- `probe.html` — source-patch probe (A): stable `data-id`, drag width => 1-line source patch, selection survives, missing ID fails loudly.
 
-Next probe: bi-directional sync (source edit updates graph; graph edit updates source) with typed ports.
+Next probes: type inference over generics, bi-directional graph<->code sync, real Notion/Slack executor.
 
 ## 30-Day Path
 

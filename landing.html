@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LogicOS</title>
+<style>
+  :root{
+    --bg:#ffffff; --ink:#111111; --ink2:rgba(0,0,0,.64); --ink3:rgba(0,0,0,.46);
+    --line:rgba(0,0,0,.10); --soft:rgba(0,0,0,.04); --soft2:rgba(0,0,0,.06);
+    --ok:#1f6a4a; --bad:#a33; --warn:#8a5a12;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Inter","SF Pro Text","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+  .nav{display:flex;justify-content:space-between;align-items:center;padding:20px 0;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);z-index:2}
+  .brand{font-size:15px;font-weight:600;letter-spacing:-.01em}
+  .navlinks{display:flex;gap:20px;font-size:14px;color:var(--ink2)}
+  .navlinks a:hover{color:var(--ink)}
+  .hero{padding:88px 0 56px;display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:end;border-bottom:1px solid var(--line)}
+  h1{font-size:56px;line-height:1.06;letter-spacing:-.03em;margin:0 0 20px;font-weight:600;max-width:760px}
+  .lead{font-size:20px;line-height:1.55;color:var(--ink2);max-width:620px;margin:0}
+  .actions{display:flex;gap:12px;margin-top:28px;align-items:center}
+  .btn{display:inline-flex;align-items:center;padding:11px 18px;border-radius:8px;font-size:14px;font-weight:500;border:1px solid var(--line);background:#fff}
+  .btn.primary{background:#111;color:#fff;border-color:#111}
+  .btn:hover{background:var(--soft)}
+  .btn.primary:hover{background:#2a2a2a}
+  .note{font-size:13px;color:var(--ink3);margin-top:14px}
+  .proof{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:18px}
+  .proof pre{margin:0;font:12px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink2);white-space:pre-wrap}
+  .proof .k{color:var(--ink)}
+  .proof .ok{color:var(--ok)}
+  .proof .bad{color:var(--bad)}
+  .chapter{padding:72px 0;border-bottom:1px solid var(--line)}
+  .label{font-size:12px;font-weight:500;letter-spacing:.04em;text-transform:none;color:var(--ink3);margin-bottom:14px}
+  h2{font-size:34px;line-height:1.15;letter-spacing:-.02em;margin:0 0 14px;font-weight:600;max-width:700px}
+  .sub{font-size:17px;color:var(--ink2);max-width:680px;margin:0 0 28px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-top:1px solid var(--line)}
+  .feat{padding:22px 24px 22px 0;margin-right:24px;border-right:1px solid var(--line)}
+  .feat:last-child{border-right:0;margin-right:0;padding-right:0}
+  .feat h3{font-size:15px;font-weight:500;margin:0 0 8px}
+  .feat p{margin:0;font-size:14px;color:var(--ink2);line-height:1.6}
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  .card{padding:22px;border:1px solid var(--line);border-radius:10px;background:#fff}
+  .card h3{margin:0 0 12px;font-size:14px;font-weight:500}
+  .card ul{margin:0;padding-left:18px;color:var(--ink2);font-size:14px;line-height:1.8}
+  .card.after{background:#fafaf8}
+  .shape{display:grid;grid-template-columns:280px 1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .pane{background:#fff;padding:20px;min-height:260px}
+  .pane .pt{font-size:12px;color:var(--ink3);margin-bottom:14px;font-weight:500}
+  .row{padding:8px 0;border-bottom:1px solid rgba(0,0,0,.06);font-size:13px;color:var(--ink2)}
+  .node{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:10px 0;background:#fff;width:220px}
+  .node .name{font-size:13px;font-weight:500;margin-bottom:6px}
+  .port{font-size:11px;color:var(--ink2);display:flex;justify-content:space-between;padding:2px 0}
+  .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#999;margin-right:6px;vertical-align:middle}
+  .dot.ok{background:var(--ok)} .dot.bad{background:var(--bad)}
+  .wire{font-size:11px;color:var(--ok);margin:8px 0 8px 18px}
+  .wire.bad{color:var(--bad)}
+  .preview{border:1px solid var(--line);border-radius:8px;padding:14px;background:#fcfcfa}
+  .field{font-size:12px;color:var(--ink3);margin-bottom:4px}
+  .val{font-size:14px;padding:8px 0;border-bottom:1px solid var(--line);margin-bottom:10px}
+  .badge{display:inline-block;font-size:12px;padding:4px 8px;border-radius:6px;background:rgba(31,106,74,.08);color:var(--ok)}
+  .footer{padding:32px 0;color:var(--ink3);font-size:13px;display:flex;justify-content:space-between}
+  @media (max-width:900px){
+    .hero{grid-template-columns:1fr;padding:48px 0 36px}
+    h1{font-size:40px}
+    .grid3,.compare,.shape{grid-template-columns:1fr}
+    .feat{border-right:0;border-bottom:1px solid var(--line);padding-right:0;margin-right:0}
+    .feat:last-child{border-bottom:0}
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <nav class="nav">
+      <div class="brand">LogicOS</div>
+      <div class="navlinks">
+        <a href="#problem">Problem</a>
+        <a href="#shape">Product</a>
+        <a href="app.html">Open demo</a>
+        <a href="probe.html">Patch probe</a>
+      </div>
+    </nav>
+
+    <section class="hero">
+      <div>
+        <div class="label">Visual compiler for business logic</div>
+        <h1>Stop regenerating code. Compile the graph.</h1>
+        <p class="lead">LogicOS turns workflows into a typed graph that is the program itself. Visual edits become small patches. Wrong connections cannot exist. The same logic can drive UI, automations, and audits.</p>
+        <div class="actions">
+          <a class="btn primary" href="app.html">Try the typed-graph demo</a>
+          <a class="btn" href="README.md">Read the spec</a>
+        </div>
+        <div class="note">General problem: any workflow that must be correct. Notion is the first wedge, not the boundary.</div>
+      </div>
+      <div class="proof" aria-label="Compiler contract">
+<pre><span class="k">edit:</span> drag edge to width 333px
+<span class="k">compile:</span> IR patch { node:"hero", prop:"width", value:333 }
+<span class="k">source:</span> 1 line changed
+<span class="ok">ok:  selection preserved</span>
+<span class="ok">ok:  unrelated nodes untouched</span>
+
+<span class="k">edit:</span> connect Price (number) -> Discount (number)
+<span class="ok">ok:  wire created (number -> number)</span>
+
+<span class="k">edit:</span> connect IsPaid (boolean) -> Discount (number)
+<span class="bad">blocked: boolean is not assignable to number</span></pre>
+      </div>
+    </section>
+
+    <section class="chapter" id="problem">
+      <div class="label">The bottleneck</div>
+      <h2>Visual tools fail when the picture is not the program.</h2>
+      <p class="sub">Most no-code and AI builders regenerate code from a drawing. That creates identity drift, noisy diffs, broken selection, and hidden runtime errors.</p>
+      <div class="compare">
+        <div class="card">
+          <h3>Before</h3>
+          <ul>
+            <li>Drag a block, tool rewrites a whole file.</li>
+            <li>Code and canvas drift apart.</li>
+            <li>Logic hidden in prompts, glue code, Zapier.</li>
+            <li>Bad wiring fails after deploy.</li>
+            <li>Fixes mean prompt loops.</li>
+          </ul>
+        </div>
+        <div class="card after">
+          <h3>After</h3>
+          <ul>
+            <li>Drag a block, compiler emits one IR patch.</li>
+            <li>Graph is the AST; code is a projection.</li>
+            <li>Data flow is visible and typed.</li>
+            <li>Invalid wires are rejected at design time.</li>
+            <li>Edits are deterministic and reviewable.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="chapter" id="shape">
+      <div class="label">The product</div>
+      <h2>One program, three views.</h2>
+      <p class="sub">A command bar creates intent. The graph makes logic explicit. The preview shows the result. All three read and write the same typed IR.</p>
+      <div class="shape">
+        <div class="pane">
+          <div class="pt">Command</div>
+          <div class="row">"When a lead is qualified, create a project and notify Slack."</div>
+          <div class="row">Add guard: margin must stay above 20%.</div>
+          <div class="row" style="border-bottom:0;color:var(--ink3)">AI drafts graph schema. You edit the wires.</div>
+        </div>
+        <div class="pane">
+          <div class="pt">Typed logic graph</div>
+          <div class="node">
+            <div class="name">Lead qualified</div>
+            <div class="port"><span><span class="dot ok"></span>lead</span><span>NotionRecord</span></div>
+          </div>
+          <div class="wire">lead.record -> create.record</div>
+          <div class="node">
+            <div class="name">Margin guard</div>
+            <div class="port"><span><span class="dot ok"></span>price</span><span>number</span></div>
+            <div class="port"><span><span class="dot bad"></span>isPaid</span><span>boolean</span></div>
+          </div>
+          <div class="wire bad">blocked: boolean -> number</div>
+        </div>
+        <div class="pane">
+          <div class="pt">Live result</div>
+          <div class="preview">
+            <div class="field">Lead</div>
+            <div class="val">Acme Studio</div>
+            <div class="field">Status</div>
+            <div class="val"><span class="badge">Qualified</span></div>
+            <div class="field">Action</div>
+            <div class="val" style="margin-bottom:0">Create project page, notify #sales</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="chapter">
+      <div class="label">Why this is a compiler</div>
+      <h2>Correctness by construction.</h2>
+      <p class="sub">The moat is not nodes and wires. It is typed semantics.</p>
+      <div class="grid3">
+        <div class="feat">
+          <h3>Typed ports</h3>
+          <p>Every port has a type. Incompatible connections are rejected before run or export.</p>
+        </div>
+        <div class="feat">
+          <h3>Canonical IR</h3>
+          <p>The graph compiles to a typed intermediate representation. UI and code are projections, not sources of truth.</p>
+        </div>
+        <div class="feat">
+          <h3>Patch edits</h3>
+          <p>Changing a value emits a minimal patch. IDs, selection, and unrelated code stay stable.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="chapter">
+      <div class="label">Start narrow</div>
+      <h2>First wedge: Notion agency automations.</h2>
+      <p class="sub">Agencies already sell this pain. LogicOS gives them a compiler for workflows they currently stitch together with Zapier, formulas, and fragile scripts.</p>
+      <div class="grid3">
+        <div class="feat">
+          <h3>Trigger</h3>
+          <p>When a Notion property changes or a schedule fires.</p>
+        </div>
+        <div class="feat">
+          <h3>Logic</h3>
+          <p>Filter, branch, format, calculate. Every value carries a type.</p>
+        </div>
+        <div class="feat">
+          <h3>Action</h3>
+          <p>Update Notion, create a page, send Slack. Export the same flow as code.</p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div>LogicOS</div>
+      <div><a href="app.html">Demo</a> · <a href="probe.html">Probe</a> · <a href="README.md">Spec</a></div>
+    </footer>
+  </div>
+</body>
+</html>
