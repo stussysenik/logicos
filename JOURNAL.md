@@ -6,3 +6,10 @@
 - **Did:** added `README.md` (LogicOS spec: graph=AST, typed IR, MVP, stack, 30-day path, risks); added `index.html` probe (stable `data-id`, drag width -> 1-line source patch, selection preserved, in-page tests).
 - **Evidence:** `git log --oneline` shows 3 commits (`8a01c96`, `1e22ace`, `a7ce800`); probe asserts 1-line patch/ID preservation/missing-node failure in-browser.
 - **Next:** add bi-directional source<->graph edit and typed-port validation probe.
+
+## 2026-12-04 — full runnable slice
+
+- **Ask:** build the whole thing (landing + product), general problem not just Notion.
+- **Did:** added `landing.html`; built `app.html` 3-pane LogicOS IDE (intent/typed graph/IR-trace); added `server.mjs` + `lib/compiler.mjs` (typed IR, port type-check, compile, execute, code export, flow API, `data/flows.json`); renamed patch probe to `probe.html`; added `tests.mjs`.
+- **Evidence:** `node --test tests.mjs` => 7 pass, 0 fail; API smoke: `/api/health` ok, validate ok, boolean->number edge blocked (`boolean is not assignable to number`).
+- **Not built:** real Notion/Slack OAuth/connectors, Stripe, multi-tenant deploy (needs credentials/infra).

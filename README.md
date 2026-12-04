@@ -4,6 +4,8 @@ Visual compiler for business logic: the graph is the AST, not a drawing.
 
 > General problem: any workflow/state logic that must be correct (ops, fintech, internal tools, AI agents). Notion is the first wedge, not the boundary.
 
+**Shape:** prompt + typed graph + IR/trace. Graph edits become typed IR patches; invalid ports cannot connect; validated flows compile/execute/export.
+
 ## Before / After
 
 | Before | After |
@@ -87,21 +89,27 @@ Pricing: Free (2 flows/100 runs) · Pro $19 (20/2k) · Agency $99+ (unlimited, w
 | Compiler/exec | Elixir/Phoenix + Postgres | validate/execute graphs, isolated workers |
 | Infra | Docker/Fly.io | deploy BEAM workers |
 
-## Proof in this repo
+## Run the product
 
-Run:
 ```bash
-python3 -m http.server 8000
-# landing: http://localhost:8000/landing.html
-# typed-port demo: http://localhost:8000/app.html
-# source-patch probe: http://localhost:8000/probe.html
+node server.mjs
+# http://localhost:8000/landing.html  (landing)
+# http://localhost:8000/app.html      (compiler IDE)
+# http://localhost:8000/probe.html    (source-patch probe)
 ```
 
-- `landing.html` — product shape (before/after, graph=AST, general workflow problem).
-- `app.html` — typed-port compiler probe (B): output->input connect, incompatible types blocked with reason, export gate.
-- `probe.html` — source-patch probe (A): stable `data-id`, drag width => 1-line source patch, selection survives, missing ID fails loudly.
+Tests:
+```bash
+node --test tests.mjs
+```
 
-Next probes: type inference over generics, bi-directional graph<->code sync, real Notion/Slack executor.
+## What is built
+
+- `landing.html` — product page (general workflow compiler; Notion first wedge).
+- `app.html` — 3-pane LogicOS IDE: intent, typed graph, IR/validation/trace.
+- `server.mjs` + `lib/compiler.mjs` — canonical typed IR, type-check, compile, execute, code export, flow API (`data/flows.json`).
+- `probe.html` — source-patch proof: stable `data-id`, drag width => 1-line source patch, selection survives.
+- `openspec/changes/visual-compiler-typed-ir/` — product+technical spec (A/C/B/B).
 
 ## 30-Day Path
 

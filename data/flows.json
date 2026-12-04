@@ -1,0 +1,43 @@
+{
+  "flows": [
+    {
+      "id": "flow-lead-routing",
+      "name": "Lead routing",
+      "prompt": "When a lead is marked Qualified in Notion, check margin >= 20%. If true, create a project page and post to Slack #sales. If false, do nothing.",
+      "graph": {
+        "nodes": [
+          {"id":"lead","kind":"trigger","label":"Lead qualified","x":40,"y":40,"config":{"source":"notion.leads"},"ports":[
+            {"id":"lead.out.record","dir":"out","name":"record","type":"NotionRecord"},
+            {"id":"lead.out.amount","dir":"out","name":"amount","type":"number"},
+            {"id":"lead.out.isPaid","dir":"out","name":"isPaid","type":"boolean"}
+          ]},
+          {"id":"guard","kind":"logic","label":"Margin guard","x":360,"y":70,"config":{"op":">=","floor":20},"ports":[
+            {"id":"guard.in.price","dir":"in","name":"price","type":"number"},
+            {"id":"guard.in.floor","dir":"in","name":"floor","type":"number"},
+            {"id":"guard.out.ok","dir":"out","name":"ok","type":"boolean"}
+          ]},
+          {"id":"branch","kind":"logic","label":"If / then","x":360,"y":280,"config":{},"ports":[
+            {"id":"branch.in.cond","dir":"in","name":"condition","type":"boolean"},
+            {"id":"branch.in.record","dir":"in","name":"record","type":"NotionRecord"},
+            {"id":"branch.out.then","dir":"out","name":"then","type":"NotionRecord"}
+          ]},
+          {"id":"create","kind":"action","label":"Create Notion page","x":700,"y":240,"config":{"database":"Projects"},"ports":[
+            {"id":"create.in.record","dir":"in","name":"record","type":"NotionRecord"},
+            {"id":"create.out.page","dir":"out","name":"page","type":"NotionPage"}
+          ]},
+          {"id":"notify","kind":"action","label":"Slack notify","x":700,"y":430,"config":{"channel":"#sales"},"ports":[
+            {"id":"notify.in.channel","dir":"in","name":"channel","type":"SlackChannel"},
+            {"id":"notify.in.message","dir":"in","name":"message","type":"string"},
+            {"id":"notify.in.record","dir":"in","name":"record","type":"NotionRecord"}
+          ]}
+        ],
+        "edges": [
+          {"id":"e1","from":"lead.out.record","to":"branch.in.record"},
+          {"id":"e2","from":"lead.out.amount","to":"guard.in.price"},
+          {"id":"e3","from":"guard.out.ok","to":"branch.in.cond"},
+          {"id":"e4","from":"branch.out.then","to":"create.in.record"}
+        ]
+      }
+    }
+  ]
+}

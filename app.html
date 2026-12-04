@@ -3,31 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LogicOS Demo</title>
+<title>LogicOS</title>
 <style>
   :root{--bg:#f7f6f3;--panel:#fff;--ink:#1a1a1a;--ink2:rgba(0,0,0,.64);--ink3:rgba(0,0,0,.44);--line:rgba(0,0,0,.10);--ok:#1f6a4a;--bad:#b34a3c;--warn:#9a6700}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace}
-  header{padding:10px 14px;border-bottom:1px solid var(--line);background:#fff;display:flex;gap:16px;align-items:baseline}
+  header{padding:10px 14px;border-bottom:1px solid var(--line);background:#fff;display:flex;gap:16px;align-items:center}
   header b{font:600 13px/1.2 Inter,system-ui,sans-serif}
-  header span{color:var(--ink2)} header a{color:var(--ink2);text-decoration:none}
-  main{display:grid;grid-template-columns:280px 1fr 320px;min-height:calc(100vh - 41px)}
+  header span,header a{color:var(--ink2);text-decoration:none;font-size:12px}
+  header .sp{margin-left:auto}
+  main{display:grid;grid-template-columns:260px 1fr 360px;min-height:calc(100vh - 41px)}
   section{border-right:1px solid var(--line);min-width:0;background:var(--panel)}
   section:last-child{border-right:0}
-  h2{margin:0;padding:10px 12px;font:500 11px/1.2 Inter,system-ui,sans-serif;color:var(--ink2);border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
+  h2{margin:0;padding:10px 12px;font:500 11px/1.2 Inter,system-ui,sans-serif;color:var(--ink2);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;align-items:center}
   .pad{padding:12px}
-  .prompt{width:100%;min-height:120px;border:1px solid var(--line);border-radius:8px;padding:10px;font:12px/1.55 ui-monospace,Menlo,monospace;resize:vertical}
+  .prompt{width:100%;min-height:96px;border:1px solid var(--line);border-radius:8px;padding:10px;font:12px/1.55 ui-monospace,Menlo,monospace;resize:vertical}
   .hint{color:var(--ink3);margin-top:8px;line-height:1.6}
-  .canvas{position:relative;height:calc(100vh - 90px);overflow:auto;background:linear-gradient(to right,rgba(0,0,0,.025) 1px,transparent 1px),linear-gradient(to bottom,rgba(0,0,0,.025) 1px,transparent 1px);background-size:24px 24px;padding:18px}
-  .node{width:260px;background:#fff;border:1px solid rgba(0,0,0,.16);border-radius:10px;margin:0 0 20px 0;box-shadow:0 1px 0 rgba(0,0,0,.02)}
+  .btn{font:11px ui-monospace,monospace;border:1px solid var(--line);background:#fff;padding:6px 10px;border-radius:6px;cursor:pointer;color:var(--ink)}
+  .btn:hover{background:rgba(0,0,0,.03)}
+  .btn.primary{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .canvas{position:relative;min-height:calc(100vh - 90px);overflow:auto;background:linear-gradient(to right,rgba(0,0,0,.025) 1px,transparent 1px),linear-gradient(to bottom,rgba(0,0,0,.025) 1px,transparent 1px);background-size:24px 24px;padding:18px}
+  .node{width:280px;background:#fff;border:1px solid rgba(0,0,0,.16);border-radius:10px;margin:0 0 18px 0;box-shadow:0 1px 0 rgba(0,0,0,.02)}
   .node h3{margin:0;padding:10px 12px;font:500 12px/1.2 Inter,system-ui,sans-serif;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
   .node h3 small{color:var(--ink3);font-weight:400}
   .ports{padding:8px 10px}
   .port{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 4px;border-radius:6px}
   .port:hover{background:rgba(0,0,0,.03)}
-  .port .left{display:flex;align-items:center;gap:8px}
+  .left{display:flex;align-items:center;gap:8px}
   .socket{width:10px;height:10px;border-radius:50%;border:1.5px solid #777;background:#fff;cursor:pointer;padding:0}
-  .socket.out{border-color:#333} .socket.sel{background:#1a1a1a;border-color:#1a1a1a}
+  .socket.out{border-color:#333}.socket.sel{background:#1a1a1a;border-color:#1a1a1a}
   .socket.ok{border-color:var(--ok);box-shadow:0 0 0 3px rgba(31,106,74,.08)}
   .socket.bad{border-color:var(--bad);box-shadow:0 0 0 3px rgba(179,74,60,.08)}
   .type{color:var(--ink3);font-size:11px}
@@ -38,175 +43,200 @@
   .status{padding:10px 12px;border-top:1px solid var(--line);font-size:11px;color:var(--ink2)}
   .pill{display:inline-block;padding:2px 7px;border-radius:999px;background:rgba(0,0,0,.05);margin-left:6px}
   .pill.ok{background:rgba(31,106,74,.1);color:var(--ok)} .pill.bad{background:rgba(179,74,60,.1);color:var(--bad)}
-  pre{margin:0;font:10px/1.6 ui-monospace,Menlo,monospace;color:var(--ink2);white-space:pre-wrap;word-break:break-word}
-  @media (max-width:980px){main{grid-template-columns:1fr}section{border-right:0;border-bottom:1px solid var(--line)}.canvas{height:auto;min-height:420px}}
+  pre{margin:0;font:10px/1.55 ui-monospace,Menlo,monospace;color:var(--ink2);white-space:pre-wrap;word-break:break-word}
+  .list button{display:block;width:100%;text-align:left;padding:8px 0;border:0;border-bottom:1px solid rgba(0,0,0,.06);background:none;font:12px ui-monospace,monospace;cursor:pointer;color:var(--ink2)}
+  .list button.active{color:var(--ink);font-weight:500}
+  input,select{font:11px ui-monospace,monospace;border:1px solid var(--line);padding:6px 8px;border-radius:6px;background:#fff}
+  @media (max-width:1000px){main{grid-template-columns:1fr}section{border-right:0;border-bottom:1px solid var(--line)}.canvas{min-height:420px}}
 </style>
 </head>
 <body>
 <header>
   <b>LogicOS</b>
-  <span>typed graph demo</span>
+  <span id="flowName">loading...</span>
   <span id="summary"></span>
-  <span style="margin-left:auto"><a href="landing.html">landing</a> · <a href="probe.html">patch probe</a></span>
+  <a class="sp" href="landing.html">landing</a>
+  <a href="probe.html" style="margin-left:12px">patch probe</a>
 </header>
 <main>
   <section>
+    <h2>Flows</h2>
+    <div class="pad">
+      <div class="list" id="flowList"></div>
+      <div class="row"><button class="btn" id="newFlow">New flow</button></div>
+    </div>
     <h2>Intent</h2>
     <div class="pad">
-      <textarea class="prompt" id="prompt">When a lead is marked Qualified in Notion, check margin >= 20%. If true, create a project page and post to Slack #sales. If false, do nothing.</textarea>
-      <div class="hint">Proves bottleneck B: typed ports. Click an output socket, then an input socket. Wrong types cannot connect.</div>
+      <textarea class="prompt" id="prompt"></textarea>
+      <div class="row">
+        <button class="btn" id="save">Save</button>
+        <button class="btn" id="validate">Validate</button>
+        <button class="btn" id="run">Run</button>
+        <button class="btn" id="export">Export code</button>
+      </div>
+      <div class="hint">General workflow compiler. Notion/Slack are connectors; the IR/type system is the product.</div>
       <div class="hint" id="selection">No socket selected.</div>
     </div>
-    <h2>Type errors</h2>
-    <div class="pad"><div id="errors" class="log"></div></div>
+    <h2>Run input (JSON)</h2>
+    <div class="pad">
+      <textarea class="prompt" id="runInput" style="min-height:90px">{"record":{"id":"lead_1","name":"Acme Studio","status":"Qualified"},"amount":42,"isPaid":true}</textarea>
+    </div>
   </section>
 
   <section>
-    <h2>Logic graph <small>graph = AST</small></h2>
+    <h2>Logic graph <small>graph = AST / IR source of truth</small></h2>
     <div class="canvas" id="canvas"></div>
   </section>
 
   <section>
-    <h2>IR / tests</h2>
+    <h2>Validation / trace</h2>
+    <div class="pad"><div id="errors" class="log"></div></div>
+    <h2>Execution trace</h2>
+    <div class="pad"><div id="trace" class="log"></div></div>
+    <h2>IR</h2>
     <div class="pad"><pre id="ir"></pre></div>
-    <h2>Test log</h2>
-    <div class="pad"><div id="tests" class="log"></div></div>
     <div class="status" id="status"></div>
   </section>
 </main>
 <script>
-const nodes = [
-  {id:'lead', kind:'trigger', label:'Lead qualified', x:20,y:20, ports:[
-    {id:'lead.out.record', dir:'out', name:'record', type:'NotionRecord'},
-    {id:'lead.out.amount', dir:'out', name:'amount', type:'number'},
-    {id:'lead.out.isPaid', dir:'out', name:'isPaid', type:'boolean'},
-  ]},
-  {id:'guard', kind:'logic', label:'Margin guard', x:20,y:220, ports:[
-    {id:'guard.in.price', dir:'in', name:'price', type:'number'},
-    {id:'guard.in.floor', dir:'in', name:'floor', type:'number'},
-    {id:'guard.out.ok', dir:'out', name:'ok', type:'boolean'},
-  ]},
-  {id:'branch', kind:'logic', label:'If / then', x:20,y:410, ports:[
-    {id:'branch.in.cond', dir:'in', name:'condition', type:'boolean'},
-    {id:'branch.in.record', dir:'in', name:'record', type:'NotionRecord'},
-    {id:'branch.out.then', dir:'out', name:'then', type:'NotionRecord'},
-  ]},
-  {id:'create', kind:'action', label:'Create Notion page', x:20,y:610, ports:[
-    {id:'create.in.record', dir:'in', name:'record', type:'NotionRecord'},
-  ]},
-  {id:'notify', kind:'action', label:'Slack notify', x:20,y:760, ports:[
-    {id:'notify.in.channel', dir:'in', name:'channel', type:'SlackChannel'},
-    {id:'notify.in.message', dir:'in', name:'message', type:'string'},
-  ]},
-];
-const edges = [
-  {from:'lead.out.record', to:'branch.in.record'},
-  {from:'lead.out.amount', to:'guard.in.price'},
-  {from:'guard.out.ok', to:'branch.in.cond'},
-  {from:'branch.out.then', to:'create.in.record'},
-];
-const state = {selectedOut:null, lastError:null, lastErrorKey:null};
 const $ = (id)=>document.getElementById(id);
-const portIndex = {};
-for (const n of nodes) for (const p of n.ports) portIndex[p.id] = {node:n, port:p};
+let db = {flows:[]};
+let flow = null;
+let selectedOut = null;
+let lastError = null;
+let lastErrorKey = null;
 
-function isAssignable(fromType, toType) {
-  return fromType === toType; // MVP: exact match; generics later.
-}
-function canConnect(fromId, toId) {
-  const from = portIndex[fromId], to = portIndex[toId];
-  if (!from || !to) return {ok:false, reason:'unknown port'};
-  if (from.port.dir !== 'out' || to.port.dir !== 'in') return {ok:false, reason:'connect output -> input'};
-  if (from.node.id === to.node.id) return {ok:false, reason:'cannot connect node to itself'};
-  if (!isAssignable(from.port.type, to.port.type)) return {ok:false, reason:`${from.port.type} is not assignable to ${to.port.type}`};
-  if (edges.some(e=>e.to===toId && e.from===fromId)) return {ok:false, reason:'edge already exists'};
-  if (edges.some(e=>e.to===toId)) return {ok:false, reason:'input already connected'};
+function portIndex(graph){ const idx={}; for(const n of graph.nodes||[]) for(const p of n.ports||[]) idx[p.id]={node:n,port:p}; return idx; }
+function isAssignable(from,to){ return !!from && from===to || to==='json'; }
+function canConnect(graph, fromId, toId){
+  const idx=portIndex(graph); const from=idx[fromId], to=idx[toId];
+  if(!from||!to) return {ok:false, reason:'unknown port'};
+  if(from.port.dir!=='out'||to.port.dir!=='in') return {ok:false, reason:'connect output -> input'};
+  if(from.node.id===to.node.id) return {ok:false, reason:'cannot connect node to itself'};
+  if(!(from.port.type===to.port.type || to.port.type==='json')) return {ok:false, reason:`${from.port.type} is not assignable to ${to.port.type}`};
+  if((graph.edges||[]).some(e=>e.to===toId && e.from===fromId)) return {ok:false, reason:'edge already exists'};
+  if((graph.edges||[]).some(e=>e.to===toId)) return {ok:false, reason:'input already connected'};
   return {ok:true};
 }
-function connect(fromId, toId) {
-  const r = canConnect(fromId, toId);
-  if (!r.ok) { state.lastError = r.reason; state.lastErrorKey = `${fromId}->${toId}`; render(); return r; }
-  edges.push({from:fromId, to:toId}); state.lastError=null; state.lastErrorKey=null; render(); return r;
-}
-function disconnect(i){ edges.splice(i,1); render(); }
-function selectOut(id){ state.selectedOut = (state.selectedOut===id?null:id); render(); }
-function clickPort(id){
-  const p = portIndex[id].port;
-  if (p.dir==='out') return selectOut(id);
-  if (state.selectedOut) return connect(state.selectedOut, id);
-  state.lastError = 'select an output first'; state.lastErrorKey=null; render();
-}
-function edgesForNode(nodeId){ return edges.map((e,i)=>({e,i})).filter(x=>x.e.from.startsWith(nodeId+'.')||x.e.to.startsWith(nodeId+'.')); }
 
+async function api(path, opts={}){
+  const res = await fetch(path, {headers:{'content-type':'application/json'}, ...opts});
+  return res.json();
+}
+async function load(){
+  db = await api('/api/flows');
+  if (!flow && db.flows.length) flow = db.flows[0];
+  render();
+}
+function selectFlow(id){ flow = db.flows.find(f=>f.id===id); selectedOut=null; lastError=null; render(); }
+
+function renderFlowList(){
+  const el=$('flowList'); el.innerHTML='';
+  for(const f of db.flows){
+    const b=document.createElement('button'); b.textContent=f.name; b.className=f.id===flow?.id?'active':'';
+    b.onclick=()=>selectFlow(f.id); el.appendChild(b);
+  }
+}
 function render(){
-  $('selection').textContent = state.selectedOut ? `Selected output: ${state.selectedOut} (${portIndex[state.selectedOut].port.type})` : 'No socket selected.';
-  const err = [];
-  if (state.lastError) err.push(`<span class="bad">blocked:</span> ${state.lastError}`);
-  const missing = nodes.flatMap(n=>n.ports.filter(p=>p.dir==='in' && !edges.some(e=>e.to===p.id)).map(p=>`${n.label}.${p.name} (${p.type})`));
-  if (missing.length) err.push(`<span class="warn">unwired inputs:</span> ${missing.join(', ')}`);
-  $('errors').innerHTML = err.join('\n') || '<span class="ok">No type errors.</span>';
-  const ready = !state.lastError && missing.length===0;
-  $('summary').innerHTML = `edges ${edges.length} <span class="pill ${ready?'ok':'bad'}">${ready?'type-safe':'blocked'}</span>`;
-  $('status').innerHTML = `compile gate: ${ready?'<span class="ok">export/run allowed</span>':'<span class="bad">export/run blocked until inputs typed and wired</span>'}`;
+  renderFlowList();
+  if(!flow){ $('flowName').textContent='No flow'; return; }
+  $('flowName').textContent = flow.name;
+  $('prompt').value = flow.prompt || '';
+  $('selection').textContent = selectedOut ? `Selected output: ${selectedOut}` : 'No socket selected.';
+  const graph = flow.graph;
+  const idx = portIndex(graph);
+  const errors = [];
+  if (lastError) errors.push(`<span class="bad">blocked:</span> ${lastError}`);
+  // local validation preview
+  for(const e of (graph.edges||[])){
+    const from=idx[e.from], to=idx[e.to];
+    if(!from||!to) errors.push(`<span class="bad">error:</span> dangling edge ${e.id}`);
+    else if(from.port.type!==to.port.type && to.port.type!=='json') errors.push(`<span class="bad">error:</span> ${e.from} (${from.port.type}) -> ${e.to} (${to.port.type})`);
+  }
+  const missing = (graph.nodes||[]).flatMap(n=>(n.ports||[]).filter(p=>p.dir==='in' && p.required!==false && !(graph.edges||[]).some(e=>e.to===p.id)).map(p=>`${n.label}.${p.name} (${p.type})`));
+  if (missing.length) errors.push(`<span class="warn">unwired inputs:</span> ${missing.join(', ')}`);
+  $('errors').innerHTML = errors.join('\n') || '<span class="ok">No type errors.</span>';
+  const ready = !errors.some(e=>e.includes('bad">error')) && missing.length===0;
+  $('summary').innerHTML = `edges ${(graph.edges||[]).length} <span class="pill ${ready?'ok':'bad'}">${ready?'type-safe':'needs wiring'}</span>`;
 
-  const c = $('canvas'); c.innerHTML='';
-  for (const n of nodes){
-    const el = document.createElement('div'); el.className='node';
-    el.innerHTML = `<h3>${n.label}<small>${n.kind}</small></h3>`;
-    const ps = document.createElement('div'); ps.className='ports';
-    for (const p of n.ports){
-      const row = document.createElement('div'); row.className='port';
-      const left = document.createElement('div'); left.className='left';
-      const b = document.createElement('button');
-      const sel = state.selectedOut===p.id;
-      const bad = state.lastError && state.selectedOut && p.dir==='in' && !canConnect(state.selectedOut,p.id).ok && state.selectedOut;
-      const ok = state.selectedOut && p.dir==='in' && canConnect(state.selectedOut,p.id).ok;
-      b.className = `socket ${p.dir} ${sel?'sel':''} ${bad && state.lastErrorKey?.endsWith(p.id)?'bad':(ok?'ok':'')}`;
+  const c=$('canvas'); c.innerHTML='';
+  for(const n of (graph.nodes||[])){
+    const el=document.createElement('div'); el.className='node';
+    el.innerHTML=`<h3>${n.label}<small>${n.kind}</small></h3>`;
+    const ps=document.createElement('div'); ps.className='ports';
+    for(const p of (n.ports||[])){
+      const row=document.createElement('div'); row.className='port';
+      const left=document.createElement('div'); left.className='left';
+      const b=document.createElement('button');
+      const sel=selectedOut===p.id;
+      const ok = selectedOut && p.dir==='in' && canConnect(graph, selectedOut, p.id).ok;
+      const bad = selectedOut && p.dir==='in' && !canConnect(graph, selectedOut, p.id).ok && lastErrorKey && lastErrorKey.endsWith(p.id);
+      b.className=`socket ${p.dir} ${sel?'sel':''} ${ok?'ok':''} ${bad?'bad':''}`;
       b.title = `${p.id} : ${p.type}`;
-      b.onclick = (e)=>{e.stopPropagation(); clickPort(p.id);};
-      const name = document.createElement('span'); name.textContent = p.name;
+      b.onclick=(ev)=>{ev.stopPropagation(); clickPort(p.id);};
+      const name=document.createElement('span'); name.textContent=p.name;
       left.append(b,name);
-      const t = document.createElement('span'); t.className='type'; t.textContent=p.type;
+      const t=document.createElement('span'); t.className='type'; t.textContent=p.type;
       row.append(left,t); ps.appendChild(row);
     }
     el.appendChild(ps); c.appendChild(el);
-    for (const {e,i} of edgesForNode(n.id)){
-      if (!e.from.startsWith(n.id+'.')) continue;
-      const line = document.createElement('div'); line.className='edge';
-      line.innerHTML = `${e.from} -> ${e.to} <button data-i="${i}">remove</button>`;
-      line.querySelector('button').onclick=()=>disconnect(i);
+    for(const e of (graph.edges||[]).filter(e=>e.from.startsWith(n.id+'.'))){
+      const line=document.createElement('div'); line.className='edge';
+      line.innerHTML = `${e.from} -> ${e.to} <button data-id="${e.id}">remove</button>`;
+      line.querySelector('button').onclick=()=>deleteEdge(e.id);
       c.appendChild(line);
     }
   }
-  $('ir').textContent = JSON.stringify({nodes: nodes.map(n=>({id:n.id,kind:n.kind,ports:n.ports})), edges}, null, 2);
+  $('ir').textContent = JSON.stringify(graph, null, 2);
+  $('status').innerHTML = `compile gate: ${ready?'<span class="ok">export/run allowed by type/arity checks</span>':'<span class="bad">blocked until graph is fully wired and type-safe</span>'}`;
 }
 
-function test(name, fn){
-  try { const r=fn(); addTest(!!r.ok, name, r.msg||''); return !!r.ok; }
-  catch(e){ addTest(false, name, String(e)); return false; }
+async function clickPort(id){
+  const graph=flow.graph; const idx=portIndex(graph); const p=idx[id].port;
+  if(p.dir==='out'){ selectedOut = selectedOut===id?null:id; lastError=null; lastErrorKey=null; render(); return; }
+  if(!selectedOut){ lastError='select an output first'; lastErrorKey=null; render(); return; }
+  const r = await api(`/api/flows/${encodeURIComponent(flow.id)}/edge`, {method:'POST', body: JSON.stringify({from:selectedOut,to:id})});
+  if(r.ok){ flow=r.flow; lastError=null; lastErrorKey=null; selectedOut=null; await load(); selectFlow(flow.id); }
+  else { lastError=r.error?.reason||r.error||'connection rejected'; lastErrorKey=`${selectedOut}->${id}`; render(); }
 }
-function addTest(ok,name,msg){
-  const d=document.createElement('div'); d.innerHTML = `<span class="${ok?'ok':'bad'}">${ok?'PASS':'FAIL'}</span> ${name} <span style="color:rgba(0,0,0,.45)">${msg||''}</span>`;
-  $('tests').appendChild(d);
+async function deleteEdge(edgeId){
+  const r = await api(`/api/flows/${encodeURIComponent(flow.id)}/edge/${encodeURIComponent(edgeId)}`, {method:'DELETE'});
+  if(r.ok){ flow=r.flow; await load(); selectFlow(flow.id); }
 }
-function reset(){ edges.splice(0,edges.length,
-  {from:'lead.out.record', to:'branch.in.record'},
-  {from:'lead.out.amount', to:'guard.in.price'},
-  {from:'guard.out.ok', to:'branch.in.cond'},
-  {from:'branch.out.then', to:'create.in.record'},
-); state.selectedOut=null; state.lastError=null; state.lastErrorKey=null; }
+async function saveFlow(){
+  flow.prompt = $('prompt').value;
+  const r = await api(`/api/flows/${encodeURIComponent(flow.id)}`, {method:'PUT', body: JSON.stringify({name:flow.name,prompt:flow.prompt,graph:flow.graph})});
+  if(r.ok){ flow=r.flow; await load(); selectFlow(flow.id); $('trace').innerHTML='<span class="ok">saved</span>'; }
+}
+async function validateFlow(){
+  const r = await api(`/api/flows/${encodeURIComponent(flow.id)}/validate`, {method:'POST', body:'{}'});
+  $('trace').innerHTML = `<span class="${r.ok?'ok':'bad'}">${r.ok?'VALID':'INVALID'}</span>\n${JSON.stringify(r,null,2)}`;
+}
+async function runFlow(){
+  let input={};
+  try{ input = JSON.parse($('runInput').value||'{}'); } catch(e){ $('trace').innerHTML = `<span class="bad">bad input JSON</span> ${e.message}`; return; }
+  const r = await api(`/api/flows/${encodeURIComponent(flow.id)}/run`, {method:'POST', body: JSON.stringify({input})});
+  $('trace').innerHTML = `<span class="${r.ok?'ok':'bad'}">${r.ok?'RUN OK':'RUN BLOCKED/ERROR'}</span>\n` + (r.trace||[]).map(t=>`${t.status.toUpperCase()}  ${t.label}  ${t.note}`).join('\n') + `\n\n${JSON.stringify(r.compiled?.validation||{},null,2)}`;
+}
+async function exportFlow(){
+  window.location = `/api/flows/${encodeURIComponent(flow.id)}/export`;
+}
+async function newFlow(){
+  const name = prompt('Flow name', 'New workflow'); if(!name) return;
+  const body = {name, prompt:'Describe the workflow...', graph:{nodes:[
+    {id:'trigger',kind:'trigger',label:'Trigger',x:40,y:40,config:{},ports:[{id:'trigger.out.record',dir:'out',name:'record',type:'NotionRecord'},{id:'trigger.out.value',dir:'out',name:'value',type:'number'}]},
+    {id:'action',kind:'action',label:'Action',x:360,y:40,config:{},ports:[{id:'action.in.record',dir:'in',name:'record',type:'NotionRecord'}]}
+  ], edges:[]}};
+  const r = await api('/api/flows',{method:'POST',body:JSON.stringify(body)});
+  if(r.ok){ await load(); selectFlow(r.flow.id); }
+}
 
-function runTests(){
-  $('tests').innerHTML='';
-  reset();
-  test('valid number->number connects', ()=>{ const r=canConnect('lead.out.amount','guard.in.price'); return {ok:r.ok,msg:r.reason||''}; });
-  test('boolean->number blocked', ()=>{ reset(); const r=connect('lead.out.isPaid','guard.in.price'); return {ok:!r.ok && edges.length===4, msg:r.reason+` edges=${edges.length}`}; });
-  test('record->record connects', ()=>{ reset(); disconnect(0); const r=connect('lead.out.record','branch.in.record'); return {ok:r.ok && edges.some(e=>e.from==='lead.out.record'&&e.to==='branch.in.record'), msg:r.reason||''}; });
-  test('input arity enforced', ()=>{ reset(); const r=connect('lead.out.amount','guard.in.price'); return {ok:!r.ok && r.reason==='input already connected', msg:r.reason}; });
-  test('unknown port fails loudly', ()=>{ const r=canConnect('x.y','guard.in.price'); return {ok:!r.ok, msg:r.reason}; });
-  reset(); render();
-}
-runTests(); render();
+$('save').onclick=saveFlow;
+$('validate').onclick=validateFlow;
+$('run').onclick=runFlow;
+$('export').onclick=exportFlow;
+$('newFlow').onclick=newFlow;
+load().catch(e=>{ $('errors').innerHTML=`<span class="bad">load failed</span> ${e.message}. Run server.mjs.`; });
 </script>
 </body>
 </html>
