@@ -67,6 +67,13 @@ Proof moment: "When lead -> Qualified, create project page, assign owner, Slack 
 
 Pricing: Free (2 flows/100 runs) · Pro $19 (20/2k) · Agency $99+ (unlimited, white-label, priority).
 
+## Strategy
+
+- **Vertical wedge:** start with high-stakes workflow correctness (FinTech/ops approvals), not a generic no-code canvas.
+- **Sell the audit:** “prove this workflow is correct/auditable,” not “build faster.”
+- **Bridge, don’t trap:** graph <-> code bi-directional; exportable code.
+- **Scale path:** internal tools -> logic modules marketplace -> AI-agent control plane.
+
 ## Stack
 
 | Layer | Choice | Role |
