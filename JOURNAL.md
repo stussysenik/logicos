@@ -13,3 +13,9 @@
 - **Did:** added `landing.html`; built `app.html` 3-pane LogicOS IDE (intent/typed graph/IR-trace); added `server.mjs` + `lib/compiler.mjs` (typed IR, port type-check, compile, execute, code export, flow API, `data/flows.json`); renamed patch probe to `probe.html`; added `tests.mjs`.
 - **Evidence:** `node --test tests.mjs` => 7 pass, 0 fail; API smoke: `/api/health` ok, validate ok, boolean->number edge blocked (`boolean is not assignable to number`).
 - **Not built:** real Notion/Slack OAuth/connectors, Stripe, multi-tenant deploy (needs credentials/infra).
+
+## 2026-12-04 — chrome devtools verification
+
+- **Did:** smoke-tested landing/app/probe via chrome-devtools MCP against local server.
+- **Evidence:** landing rendered with typed-wire copy; app Run produced trace (`RUN OK`, 5 nodes) and blocked invalid connect (`boolean is not assignable to number`, 400); probe "run tests" => all PASS including 1-line patch and selection preserved.
+- **Note:** server process required detached start; cleaned up after test.
