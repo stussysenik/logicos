@@ -1,0 +1,10 @@
+{
+  "mode": "dummy",
+  "port": 8000,
+  "connectors": {
+    "notion": { "enabled": false, "mode": "dummy" },
+    "slack": { "enabled": false, "mode": "dummy" },
+    "stripe": { "enabled": false, "mode": "dummy" }
+  },
+  "notes": "No API keys required. Execution/export is simulated locally."
+}

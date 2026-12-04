@@ -6,6 +6,25 @@ Visual compiler for business logic: the graph is the AST, not a drawing.
 
 **Shape:** prompt + typed graph + IR/trace. Graph edits become typed IR patches; invalid ports cannot connect; validated flows compile/execute/export.
 
+## Run (dummy, no API keys)
+
+```bash
+pnpm install
+pnpm dev
+# or: pnpm start
+# http://localhost:8000/landing.html
+# http://localhost:8000/app.html
+# http://localhost:8000/probe.html
+```
+
+Test/typecheck:
+```bash
+pnpm test
+pnpm typecheck
+```
+
+Stack: Bun + Hono + TypeScript + pnpm (no external APIs; connectors run in dummy mode).
+
 ## Before / After
 
 | Before | After |
