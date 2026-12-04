@@ -19,3 +19,9 @@
 - **Did:** smoke-tested landing/app/probe via chrome-devtools MCP against local server.
 - **Evidence:** landing rendered with typed-wire copy; app Run produced trace (`RUN OK`, 5 nodes) and blocked invalid connect (`boolean is not assignable to number`, 400); probe "run tests" => all PASS including 1-line patch and selection preserved.
 - **Note:** server process required detached start; cleaned up after test.
+
+## 2026-12-04 — productionized + pushed
+
+- **Did:** refactored to Bun+Hono+TypeScript+pnpm project (`src/server.ts`, `src/compiler.ts`, `public/*`, `tests/compiler.test.ts`); dummy mode, no external APIs; created private GitHub repo and pushed.
+- **Evidence:** `bun test` 7 pass, `bun run typecheck` pass, API smoke returned `TYPE_MISMATCH` for boolean->number.
+- **Repo:** https://github.com/stussysenik/logicos (private, master).
