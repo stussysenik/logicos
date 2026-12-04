@@ -11,11 +11,19 @@ Visual compiler for business logic: the graph is the AST, not a drawing.
 | Logic hidden in Zapier/Sheets/microservices | Logic visible, typed, testable, auditable |
 | Bugs found at runtime | Bad connections rejected at design time (type-checked wires) |
 
-## Problem
+## Problem (before -> after)
 
-- **Notion gap:** great data/UI, weak computation. Teams hit a complexity wall and export logic to Zapier/Make.
-- **v0/Lovable gap:** fast UI generation, black-box behavior. Fixing logic means prompt loops and regressions.
-- **Frontend bottleneck:** visual edit != source edit. Regeneration breaks selection, undo, review, and collaboration.
+| Bottleneck | Before | After (compiler contract) |
+| --- | --- | --- |
+| Identity drift | Clicking a UI box can't reliably map to code; IDs lost on regen | Stable `data-id`/node IDs map UI <-> IR <-> source |
+| Noisy rewrites | Drag one thing, tool reprints whole file/component | Visual edit emits AST/IR patch; one semantic change = minimal diff |
+| State/selection loss | Re-render/regen resets focus, selection, scroll | Patch preserves node identity; selection survives |
+| Hidden logic | Workflow behavior buried in glue code/Zapier | Typed graph makes data flow explicit and testable |
+| Late failures | Bad wiring fails at runtime | Port types reject invalid connections at design time |
+| Black-box AI | Prompt loop to fix generated code | AI emits graph schema; user edits graph/code bidirectionally |
+
+**Notion needs:** logic blocks (data -> compute -> data) without leaving the page.  
+**v0/Lovable needs:** generated UI plus inspectable, editable logic graph (not prompt-only fixes).
 
 ## Product
 
